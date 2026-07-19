@@ -7,6 +7,8 @@
 #include "MonolithUpdateSubsystem.h"
 #include "EditorSubsystem.h"
 #include "Misc/App.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
 #include "Editor.h"
 
 // Known optional modules — namespaces that may not have registered actions
@@ -461,6 +463,18 @@ FMonolithActionResult FMonolithCoreTools::HandleStatus(const TSharedPtr<FJsonObj
 
 	// Version
 	Result->SetStringField(TEXT("version"), MONOLITH_VERSION);
+
+	// Build revision: distinguishes locally-patched builds from stock releases carrying the
+	// same MONOLITH_VERSION. Written by the local build procedure; absent on stock installs.
+	{
+		FString BuildRevision;
+		const FString RevFile = FPaths::Combine(
+			FPaths::ProjectPluginsDir(), TEXT("Monolith"), TEXT("Saved"), TEXT("build_revision.txt"));
+		if (FFileHelper::LoadFileToString(BuildRevision, *RevFile))
+		{
+			Result->SetStringField(TEXT("build_revision"), BuildRevision.TrimStartAndEnd());
+		}
+	}
 
 	// Server status
 	FMonolithHttpServer* Server = FMonolithCoreModule::Get().GetHttpServer();
